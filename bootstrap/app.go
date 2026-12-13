@@ -73,7 +73,7 @@ func share(r *web.Request) (inertia.Props, error) {
 		summary = &userSummary{ID: user.ID, Email: user.Email, Locale: locale, EmailVerifiedAt: user.EmailVerifiedAt}
 	}
 	return inertia.Props{
-		"app": map[string]any{
+		"features": map[string]bool{"billing": services.From(r).Billing, "ai": services.From(r).AI && services.From(r).Billing}, "app": map[string]any{
 			"name":    config.From(r).App.Name,
 			"locale":  locale,
 			"locales": models.SupportedLocales(),

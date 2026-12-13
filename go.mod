@@ -4,7 +4,10 @@ go 1.27
 
 ignore ./node_modules
 
-require go.laravel.com v0.2.0
+require (
+	github.com/stripe/stripe-go/v82 v82.5.1
+	go.laravel.com v0.2.0
+)
 
 require (
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect

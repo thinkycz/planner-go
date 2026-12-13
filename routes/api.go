@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"app/handlers/purchases"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
@@ -9,6 +10,7 @@ import (
 
 func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/version", version)
+	route.Post("/stripe", purchases.Webhook).Middleware(web.MiddlewareFunc(billing))
 }
 
 func version(*web.Request) *web.Response {

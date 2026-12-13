@@ -14,8 +14,8 @@ import (
 func TestAccountRoutesProtectGuests(t *testing.T) {
 	client := tests.New(t)
 
-	client.Get("/").AssertRedirect("/login").
-		AssertInertia("auth/Login").AssertProp("app.locale", "cs").AssertProp("auth.user", nil)
+	client.Get("/").
+		AssertInertia("Dashboard").AssertProp("app.locale", "cs").AssertProp("auth.user", nil)
 
 	for _, path := range []string{"/dashboard", "/settings", "/verify-email"} {
 		client.Get(path).AssertRedirect("/login")

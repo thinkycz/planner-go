@@ -9,7 +9,7 @@ import (
 
 func Home(r *web.Request) *web.Response {
 	if models.CurrentUser(r) == nil {
-		return web.RedirectRoute("login")
+		return Show(r)
 	}
 	return web.RedirectRoute("dashboard")
 }
@@ -17,3 +17,5 @@ func Home(r *web.Request) *web.Response {
 func Show(*web.Request) *web.Response {
 	return inertia.Render("Dashboard")
 }
+
+func Help(*web.Request) *web.Response { return inertia.Render("Help") }

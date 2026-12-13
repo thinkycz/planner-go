@@ -1,3 +1,5 @@
+import { keys } from 'idb-keyval';
+import { useEffect, useState } from 'react';
 import { Form, Link } from '@inertiajs/react';
 import { Activity, LogOut, Settings } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -9,10 +11,31 @@ const iconButton =
     'flex size-10 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-primary md:size-8';
 
 function LogoutButton() {
-    const { t } = useAccountPage();
+    const { t, user, app } = useAccountPage();
+    const [pending, warn] = useState(true);
+    useEffect(() => {
+        const check = () =>
+            void keys<string>()
+                .then((ks) => warn(ks.some((k) => String(k).startsWith('recovery:' + user?.id + ':'))))
+                .catch(() => warn(true));
+        check();
+        window.addEventListener('focus', check);
+        return () => window.removeEventListener('focus', check);
+    }, [user?.id]);
 
     return (
-        <Form action="/logout" method="post">
+        <Form
+            action="/logout"
+            method="post"
+            onBefore={() =>
+                !pending ||
+                confirm(
+                    app.locale === 'cs'
+                        ? 'Máte neuložené změny. Přesto se odhlásit?'
+                        : 'There may be unsynced changes on this device. Log out anyway?',
+                )
+            }
+        >
             {({ processing }) => (
                 <button
                     type="submit"

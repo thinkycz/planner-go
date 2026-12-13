@@ -9,17 +9,35 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/accounts"
+	"app/handlers/checkpoints"
+	"app/handlers/credits"
 	"app/handlers/dashboard"
+	"app/handlers/favorites"
+	"app/handlers/generations"
 	"app/handlers/passwordlinks"
 	"app/handlers/passwordresets"
+	"app/handlers/projects"
+	"app/handlers/purchases"
 	"app/handlers/registrations"
+	"app/handlers/restorations"
+	"app/handlers/revisions"
 	"app/handlers/sessions"
+	"app/handlers/sets"
 	"app/handlers/settings"
+	"app/handlers/shares"
 	"app/handlers/verification"
+	"app/models"
+	"app/services"
 )
 
 func Web(route *routing.Router, _ *config.Config) {
 	route.Get("/", dashboard.Home)
+	route.Get("/help", dashboard.Help)
+	route.Get("/privacy", dashboard.Help)
+	route.Get("/terms", dashboard.Help)
+	route.Get("/editor", dashboard.Show)
+	route.Get("/view/{token}", shares.Show)
 
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
@@ -40,8 +58,39 @@ func Web(route *routing.Router, _ *config.Config) {
 	})
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
+		route.Middleware(web.MiddlewareFunc(billing)).Group(func(route *routing.Router) {
+			route.Get("/credits", credits.Index)
+			route.Post("/purchases", purchases.Store).Middleware(middleware.ThrottlePerMinute(10).WithBucket("checkout"))
+		})
+		route.Middleware(web.MiddlewareFunc(recognition)).Group(func(route *routing.Router) {
+			route.Post("/generations", generations.Store).Middleware(middleware.ThrottlePerMinute(10).WithBucket("recognition"))
+			route.Get("/generations/{id}", generations.Show)
+			route.Get("/generations", generations.Index)
+			route.Get("/generations/{id}/preview/{layer}", generations.Preview)
+			route.Post("/generations/{id}/accept", generations.Decision("accepted"))
+			route.Post("/generations/{id}/reject", generations.Decision("rejected"))
+		})
+		route.Middleware(web.MiddlewareFunc(verified)).Group(func(route *routing.Router) {
+			route.Get("/storage-usage", sets.Usage)
+			route.Get("/furniture-sets", sets.Index)
+			route.Put("/furniture-sets/{id}", sets.Update)
+			route.Delete("/furniture-sets/{id}", sets.Destroy)
+			route.Get("/editor/{id}", projects.Edit)
+			route.Put("/projects/{id}/favorite", favorites.Update)
+			route.Get("/projects", projects.Index)
+			route.Get("/projects/{id}/revisions", revisions.Index)
+			route.Get("/projects/{id}/revisions/{revision}", revisions.Show)
+			route.Post("/projects/{id}/checkpoints", checkpoints.Store)
+			route.Post("/projects/{id}/restorations", restorations.Store)
+			route.Get("/projects/{id}", projects.Show)
+			route.Put("/projects/{id}", projects.Update)
+			route.Delete("/projects/{id}", projects.Destroy)
+			route.Post("/projects/{id}/share", shares.Store)
+			route.Delete("/projects/{id}/share", shares.Destroy)
+		})
 		route.Post("/logout", sessions.Destroy)
 		route.Get("/dashboard", dashboard.Show).Name("dashboard")
+		route.Delete("/account", accounts.Destroy).Middleware(middleware.ThrottlePerMinute(6).WithBucket("account-delete"))
 		route.Get("/settings", settings.Edit).Name("settings.edit")
 		route.Post("/settings/profile", settings.Update)
 		route.Post("/settings/password", settings.UpdatePassword).
@@ -56,4 +105,23 @@ func Web(route *routing.Router, _ *config.Config) {
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	})
+}
+
+func billing(r *web.Request, next web.Next) *web.Response {
+	if !services.From(r).Billing {
+		return web.Abort(404)
+	}
+	return next(r)
+}
+func recognition(r *web.Request, next web.Next) *web.Response {
+	if !services.From(r).AI {
+		return web.Abort(404)
+	}
+	return billing(r, next)
+}
+func verified(r *web.Request, next web.Next) *web.Response {
+	if models.CurrentUser(r).EmailVerifiedAt == nil {
+		return web.Abort(403)
+	}
+	return next(r)
 }
