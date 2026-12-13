@@ -14,7 +14,7 @@ export const languages: Record<Locale, string> = {
 };
 
 interface SharedProps {
-    features?: { ai: boolean; billing: boolean };
+    features?: { accounts: boolean; ai: boolean; billing: boolean };
     [key: string]: unknown;
     app: { name: string; locale: Locale; locales: Locale[] };
     auth: { user: { id: number; email: string; locale: Locale; email_verified_at: string | null } | null };

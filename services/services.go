@@ -9,14 +9,15 @@ import (
 )
 
 type Services struct {
-	AI, Billing                                                   bool
+	Accounts, AI, Billing                                         bool
 	MaxProjects, MaxSets, MaxBytes                                int
 	StripeKey, Webhook, Price, URL, OpenAI, Model, RecognitionURL string
 }
 
 func New(env *config.Env, app *laravel.App) Services {
 	return Services{
-		AI: env.Bool("AI_ENABLED", false), Billing: env.Bool("BILLING_ENABLED", false),
+		Accounts: env.Bool("ACCOUNTS_ENABLED", true),
+		AI:       env.Bool("AI_ENABLED", false), Billing: env.Bool("BILLING_ENABLED", false),
 		MaxProjects: env.Int("PLANNER_PROJECTS", 100), MaxSets: env.Int("PLANNER_SETS", 100), MaxBytes: env.Int("PLANNER_BYTES", 1000000000),
 		RecognitionURL: "https://api.openai.com/v1/chat/completions",
 		StripeKey:      env.String("STRIPE_SECRET", ""),

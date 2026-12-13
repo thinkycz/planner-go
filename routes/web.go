@@ -37,6 +37,16 @@ func Web(route *routing.Router, _ *config.Config) {
 	route.Get("/privacy", dashboard.Help)
 	route.Get("/terms", dashboard.Help)
 	route.Get("/editor", dashboard.Show)
+	route.Middleware(web.MiddlewareFunc(requireAccounts)).Group(accountRoutes)
+	route.Fallback(func(*web.Request) *web.Response { return web.Abort(http.StatusNotFound) })
+}
+func requireAccounts(r *web.Request, next web.Next) *web.Response {
+	if !services.From(r).Accounts {
+		return web.Abort(404)
+	}
+	return next(r)
+}
+func accountRoutes(route *routing.Router) {
 	route.Get("/view/{token}", shares.Show)
 
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
@@ -102,13 +112,10 @@ func Web(route *routing.Router, _ *config.Config) {
 			Middleware(middleware.ThrottlePerMinute(6).WithBucket("verification-link"))
 	})
 
-	route.Fallback(func(*web.Request) *web.Response {
-		return web.Abort(http.StatusNotFound)
-	})
 }
 
 func billing(r *web.Request, next web.Next) *web.Response {
-	if !services.From(r).Billing {
+	if !services.From(r).Accounts || !services.From(r).Billing {
 		return web.Abort(404)
 	}
 	return next(r)

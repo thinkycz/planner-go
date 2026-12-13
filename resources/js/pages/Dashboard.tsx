@@ -88,7 +88,7 @@ export function PlannerWorkspace({
     trial,
     features,
 }: PageProps & {
-    features?: { ai: boolean; billing: boolean };
+    features?: { accounts: boolean; ai: boolean; billing: boolean };
     user?: ReturnType<typeof useAccountPage>['user'];
     url?: string;
     trial?: Trial;
@@ -668,28 +668,36 @@ export function PlannerWorkspace({
                                         <CircleHelp />
                                     </button>
                                     {user && !cloud && <a href="/verify-email">{t('Verify email', 'Ověřit e-mail')}</a>}
-                                    {features?.billing && (
-                                        <button className="credits" onClick={() => auth('credits')}>
-                                            <Sparkles />
-                                            {cloud ? credits.balance : 'AI'}
-                                        </button>
-                                    )}
-                                    <button
-                                        style={{ display: gallery ? 'none' : undefined }}
-                                        disabled={saving}
-                                        onClick={() => auth('share')}
-                                    >
-                                        <Share2 />
-                                        <span>{t('Share', 'Sdílet')}</span>
-                                    </button>
-                                    {user ? (
-                                        <a href="/settings" title={t('Settings', 'Nastavení')}>
-                                            <Settings2 />
-                                        </a>
-                                    ) : (
-                                        <button className="primary" disabled={saving} onClick={() => show('login')}>
-                                            {t('Sign in', 'Přihlásit')}
-                                        </button>
+                                    {features?.accounts !== false && (
+                                        <>
+                                            {features?.billing && (
+                                                <button className="credits" onClick={() => auth('credits')}>
+                                                    <Sparkles />
+                                                    {cloud ? credits.balance : 'AI'}
+                                                </button>
+                                            )}
+                                            <button
+                                                style={{ display: gallery ? 'none' : undefined }}
+                                                disabled={saving}
+                                                onClick={() => auth('share')}
+                                            >
+                                                <Share2 />
+                                                <span>{t('Share', 'Sdílet')}</span>
+                                            </button>
+                                            {user ? (
+                                                <a href="/settings" title={t('Settings', 'Nastavení')}>
+                                                    <Settings2 />
+                                                </a>
+                                            ) : (
+                                                <button
+                                                    className="primary"
+                                                    disabled={saving}
+                                                    onClick={() => show('login')}
+                                                >
+                                                    {t('Sign in', 'Přihlásit')}
+                                                </button>
+                                            )}
+                                        </>
                                     )}
                                 </>
                             )}

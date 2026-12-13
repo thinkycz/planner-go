@@ -89,3 +89,14 @@ func TestDeletePlannerAccount(t *testing.T) {
 		t.Fatal("user still present", e)
 	}
 }
+
+func TestGuestOnlyLaunch(t *testing.T) {
+	c := tests.New(t, laraveltest.Env(map[string]string{"ACCOUNTS_ENABLED": "false"}))
+	for _, path := range []string{"/", "/editor", "/help"} {
+		c.Get(path).AssertStatus(200)
+	}
+	for _, path := range []string{"/login", "/register", "/forgot-password", "/projects", "/view/example", "/settings", "/dashboard"} {
+		c.Get(path).AssertStatus(404)
+	}
+	c.PostJSON("/register", nil).AssertStatus(404)
+}
