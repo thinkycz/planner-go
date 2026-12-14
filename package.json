@@ -37,6 +37,7 @@
         "three": "^0.187.0",
         "typescript": "^5.9.3",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+        "zod": "^4.6.7",
         "zustand": "^5.1.0"
     },
     "devDependencies": {

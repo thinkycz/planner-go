@@ -4,14 +4,7 @@ import type { Translate } from './Drawing';
 import type { Plan } from './model';
 import { type Options, layout, scales, sheet } from './print';
 
-function download(data: Blob, name: string) {
-    const url = URL.createObjectURL(data),
-        a = document.createElement('a');
-    a.href = url;
-    a.download = name.replace(/[\\/:*?"<>|]/g, '-');
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
+import { download, downloadProject } from './download';
 export default function Exports({
     plan,
     mode,
@@ -137,11 +130,7 @@ export default function Exports({
                     <ImageIcon />
                     3D · PNG
                 </button>
-                <button
-                    onClick={() =>
-                        download(new Blob([JSON.stringify(plan)], { type: 'application/json' }), plan.name + '.json')
-                    }
-                >
+                <button onClick={() => downloadProject(plan)}>
                     {t('Download project data', 'Stáhnout data projektu')}
                 </button>
             </div>

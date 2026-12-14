@@ -26,6 +26,7 @@ import (
 	"app/handlers/sets"
 	"app/handlers/settings"
 	"app/handlers/shares"
+	"app/handlers/snapshots"
 	"app/handlers/verification"
 	"app/models"
 	"app/services"
@@ -37,6 +38,15 @@ func Web(route *routing.Router, _ *config.Config) {
 	route.Get("/privacy", dashboard.Help)
 	route.Get("/terms", dashboard.Help)
 	route.Get("/editor", dashboard.Show)
+	route.Get("/s/{token}", snapshots.Show)
+	route.Post("/snapshots", snapshots.Store).
+		Limits(web.Limits{Fields: 50_000, Body: 1 << 20}).
+		Middleware(
+			middleware.ThrottlePerMinute(6).WithBucket("guest-snapshot"),
+			middleware.ThrottlePerDay(200).WithBucket("guest-snapshot-day"),
+			middleware.ThrottlePerDay(500).WithBucket("snapshot-total").Globally(),
+		)
+	route.Delete("/snapshots/{token}", snapshots.Destroy).Middleware(middleware.ThrottlePerMinute(30).WithBucket("guest-revoke"))
 	route.Middleware(web.MiddlewareFunc(requireAccounts)).Group(accountRoutes)
 	route.Fallback(func(*web.Request) *web.Response { return web.Abort(http.StatusNotFound) })
 }

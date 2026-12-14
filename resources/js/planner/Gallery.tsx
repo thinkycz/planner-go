@@ -40,7 +40,18 @@ export default function Gallery({
     async function change(row: FileRow, action: string) {
         if (action === 'favorite') await api('/projects/' + row.id + '/favorite', 'PUT', { favorite: !row.favorite });
         else if (action === 'delete') {
-            if (!confirm(t('Delete this project?', 'Smazat projekt?'))) return;
+            const linked = !cloud && localStorage.getItem('planner-snapshot:' + row.id);
+            if (
+                !confirm(
+                    linked
+                        ? t(
+                              'Delete this project and revoke its snapshot link?',
+                              'Smazat projekt a zrušit odkaz na snímek?',
+                          )
+                        : t('Delete this project?', 'Smazat projekt?'),
+                )
+            )
+                return;
             await remove(row.id, cloud);
         } else {
             const file = await openFile(row.id, cloud),
@@ -128,11 +139,11 @@ export default function Gallery({
                                     >
                                         <Star fill={r.favorite ? 'currentColor' : 'none'} />
                                     </button>
-                                    <button title={t('Share', 'Sdílet')} onClick={() => open(r.id, true)}>
-                                        <Share2 />
-                                    </button>
                                 </>
                             )}
+                            <button title={t('Share', 'Sdílet')} onClick={() => open(r.id, true)}>
+                                <Share2 />
+                            </button>
                             {(
                                 [
                                     ['rename', Pencil, t('Rename', 'Přejmenovat')],

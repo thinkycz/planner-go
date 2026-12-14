@@ -1,3 +1,4 @@
+import GuestShare from '../planner/GuestShare';
 import { useLayout, LayoutPanel } from '../planner/LayoutTools';
 import { selectedItems, translate, unitsOf } from '../planner/arrange';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -74,7 +75,7 @@ import { migrate } from '../planner/precision';
 import { Persistence, recoverable, type Draft } from '../planner/persistence';
 import { History, Preview } from '../planner/History';
 const Exports = lazy(() => import('../planner/Exports'));
-type PageProps = { shared?: string; projectID?: string };
+type PageProps = { snapshot?: boolean; shared?: string; projectID?: string };
 export default function Dashboard(props: PageProps) {
     const { user, url, features } = useAccountPage();
     return <PlannerWorkspace {...props} features={features} user={user} url={url} />;
@@ -82,6 +83,7 @@ export default function Dashboard(props: PageProps) {
 type Trial = { plan: Plan; cs: boolean; bar: React.ReactNode; calibrating: (active: boolean) => void };
 export function PlannerWorkspace({
     shared,
+    snapshot,
     projectID,
     user = null,
     url = '',
@@ -458,6 +460,39 @@ export function PlannerWorkspace({
         window.addEventListener('keydown', key);
         return () => window.removeEventListener('keydown', key);
     });
+    const fileInput = useRef<HTMLInputElement>(null);
+    async function restoreFile(file: File) {
+        block(true);
+        try {
+            const { readProject } = await import('../planner/projectFile');
+            const plan = await readProject(file);
+            if (controller.current && !(await controller.current.drain())) {
+                historyPanel();
+                return;
+            }
+            activate(plan);
+        } catch {
+            report(
+                t(
+                    'Cannot open this file. Choose a valid Planner JSON project up to 12 MB.',
+                    'Soubor nelze otevřít. Vyberte platný projekt Planner ve formátu JSON do 12 MB.',
+                ),
+            );
+        } finally {
+            block(false);
+        }
+    }
+    async function saveSnapshotCopy() {
+        block(true);
+        try {
+            const key = id();
+            await save(key, 0, { ...p, name: (p.name + t(' copy', ' kopie')).slice(0, 70) }, cloud);
+            location.assign(cloud ? '/editor/' + key : '/editor');
+        } catch (e) {
+            fail(e);
+            block(false);
+        }
+    }
     async function browse() {
         if (controller.current && !(await controller.current.drain())) {
             historyPanel();
@@ -656,8 +691,24 @@ export function PlannerWorkspace({
                                 <Globe />
                                 {cs ? 'EN' : 'CS'}
                             </button>
+                            {snapshot && readonly && (
+                                <button className="primary" disabled={working} onClick={() => void saveSnapshotCopy()}>
+                                    <FolderOpen />
+                                    {t('Save a copy', 'Uložit kopii')}
+                                </button>
+                            )}
                             {!readonly && (
                                 <>
+                                    {!cloud && !gallery && (
+                                        <button
+                                            className="primary"
+                                            title={t('Save & share', 'Uložit a sdílet')}
+                                            onClick={() => show('guest-share')}
+                                        >
+                                            <Share2 />
+                                            <span>{t('Save & share', 'Uložit a sdílet')}</span>
+                                        </button>
+                                    )}
                                     {!gallery && (
                                         <button className="exportBtn" onClick={() => show('export')}>
                                             <Download />
@@ -677,7 +728,7 @@ export function PlannerWorkspace({
                                                 </button>
                                             )}
                                             <button
-                                                style={{ display: gallery ? 'none' : undefined }}
+                                                style={{ display: gallery || !cloud ? 'none' : undefined }}
                                                 disabled={saving}
                                                 onClick={() => auth('share')}
                                             >
@@ -732,7 +783,12 @@ export function PlannerWorkspace({
                     refresh={async () => list(await library(cloud))}
                     open={(k, share) => {
                         if (cloud) location.assign('/editor/' + k + (share ? '?share=1' : ''));
-                        else void open(k).catch(fail);
+                        else
+                            void open(k)
+                                .then(() => {
+                                    if (share) show('guest-share');
+                                })
+                                .catch(fail);
                     }}
                 />
             ) : (
@@ -1107,6 +1163,21 @@ export function PlannerWorkspace({
                                     <LayoutGrid />
                                     {t('Start from scratch', 'Začít od nuly')}
                                 </button>
+                                <input
+                                    ref={fileInput}
+                                    hidden
+                                    type="file"
+                                    accept=".json,application/json"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        e.target.value = '';
+                                        if (file) void restoreFile(file);
+                                    }}
+                                />
+                                <button disabled={working} onClick={() => fileInput.current?.click()}>
+                                    <FolderOpen />
+                                    {t('Open project file', 'Otevřít soubor projektu')}
+                                </button>
                                 <button onClick={() => show('trace')}>
                                     <FileImage />
                                     {t('Trace a plan', 'Obkreslit plán')}
@@ -1227,6 +1298,9 @@ export function PlannerWorkspace({
                                     </>
                                 )}
                             </>
+                        )}
+                        {panel === 'guest-share' && !readonly && !cloud && (
+                            <GuestShare plan={p} project={current.current.key} t={t} busy={working} block={block} />
                         )}
                         {panel === 'share' && (
                             <>

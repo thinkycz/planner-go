@@ -57,6 +57,13 @@ export function Guide({ t, compact = false }: { t: Translate; compact?: boolean 
                     <p>{text}</p>
                 </section>
             ))}
+            <h3>{t('Save & share', 'Uložit a sdílet')}</h3>
+            <p>
+                {t(
+                    'Guest edits save in this browser. Download an editable file for a backup and use New → Open project file to restore a separate copy. A snapshot link only changes when you update it.',
+                    'Návrhy hostů se ukládají v tomto prohlížeči. Stáhněte si upravitelný soubor jako zálohu. Přes Nový → Otevřít soubor projektu obnovíte samostatnou kopii. Snímek na odkazu se změní až po aktualizaci.',
+                )}
+            </p>
             <h3>{t('Shortcuts', 'Zkratky')}</h3>
             <p>
                 Esc · {t('Cancel', 'Zrušit')}　⌘/Ctrl Z · {t('Undo', 'Zpět')}　⌘/Ctrl D · {t('Duplicate', 'Duplikovat')}
@@ -74,8 +81,8 @@ export function Policies({ t, topic }: { t: Translate; topic?: string }) {
                     <h3>{t('Privacy', 'Soukromí')}</h3>
                     <p>
                         {t(
-                            'Local designs stay in this browser. Verified accounts store projects, tracing images and history privately on the server. Anyone with a share link can see the design and named views until you revoke it. Tracing images and private review guides are excluded.',
-                            'Místní projekty zůstávají v prohlížeči. Ověřené účty ukládají projekty, podklady a historii soukromě na serveru. Každý s odkazem vidí návrh a pojmenované pohledy až do zrušení odkazu. Podklady ani soukromé kontroly nesdílíme.',
+                            'Guest designs stay in this browser unless you share a snapshot. Snapshots are stored on the server for up to 30 days. Revoke them from the original browser. Recipients can keep copies. Verified accounts store projects, tracing images and history privately on the server. Anyone with a share link can see the design and named views until you revoke it. Tracing images and private review guides are excluded.',
+                            'Místní projekty zůstanou v prohlížeči, dokud nesdílíte snímek. Snímky uchováváme na serveru až 30 dní. Odkaz zrušíte v původním prohlížeči. Příjemci si mohou ponechat kopie. Ověřené účty ukládají projekty, podklady a historii soukromě na serveru. Každý s odkazem vidí návrh a pojmenované pohledy až do zrušení odkazu. Podklady ani soukromé kontroly nesdílíme.',
                         )}
                     </p>
                     <p>

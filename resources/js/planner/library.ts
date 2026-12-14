@@ -28,7 +28,7 @@ export async function api<T>(url: string, method = 'GET', body?: unknown): Promi
         },
         body: JSON.stringify(body),
     });
-    if (res.status === 413) window.dispatchEvent(new Event('storage-limit'));
+    if (res.status === 413 && url !== '/snapshots') window.dispatchEvent(new Event('storage-limit'));
     if (!res.ok) throw new Error(String(res.status));
     return res.json() as Promise<T>;
 }
@@ -96,9 +96,20 @@ export async function save(
     await set('last-plan', key);
     return revision + 1;
 }
+export async function revokeSnapshot(project: string) {
+    const storage = 'planner-snapshot:' + project;
+    const data = localStorage.getItem(storage);
+    if (!data) return;
+    const { token, key, expires } = JSON.parse(data);
+    if (Date.parse(expires) > Date.now()) await api('/snapshots/' + token, 'DELETE', { key });
+    localStorage.removeItem(storage);
+}
 export async function remove(key: string, cloud: boolean) {
     if (cloud) await api('/projects/' + key, 'DELETE');
-    else await delMany([prefix + key, 'versions:' + key]);
+    else {
+        await revokeSnapshot(key);
+        await delMany([prefix + key, 'versions:' + key]);
+    }
 }
 export async function initial(user?: string) {
     const cloud = !!user;
